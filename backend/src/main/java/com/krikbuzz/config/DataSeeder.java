@@ -25,6 +25,15 @@ public class DataSeeder implements CommandLineRunner {
     private final MatchService matchService;
     private final PasswordEncoder passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Value("${app.seed-demo-users:true}")
+    private boolean seedDemoUsers;
+
+    @org.springframework.beans.factory.annotation.Value("${app.seed-admin-email:}")
+    private String seedAdminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.seed-admin-password:}")
+    private String seedAdminPassword;
+
     public DataSeeder(
             UserRepository userRepository,
             TeamRepository teamRepository,
@@ -124,6 +133,21 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedUsers() {
+        if (seedAdminEmail != null && !seedAdminEmail.isBlank()
+                && seedAdminPassword != null && !seedAdminPassword.isBlank()
+                && !userRepository.existsByEmailIgnoreCase(seedAdminEmail.trim())) {
+            userRepository.save(new User(
+                    seedAdminEmail.trim().toLowerCase(),
+                    passwordEncoder.encode(seedAdminPassword),
+                    "Match Admin",
+                    User.Role.ADMIN
+            ));
+        }
+
+        if (!seedDemoUsers) {
+            return;
+        }
+
         if (!userRepository.existsByEmailIgnoreCase("admin@krikbuzz.live")) {
             userRepository.save(new User(
                     "admin@krikbuzz.live",
